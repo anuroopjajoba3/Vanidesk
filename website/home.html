@@ -1,196 +1,656 @@
-{% extends "base.html" %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ app_name }} — The phone receptionist that speaks your caller's language</title>
+    <meta name="description" content="{{ app_name }} is in development. Preview a multilingual phone receptionist with animated sample conversations. It is not taking real calls yet." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6b45'/%3E%3Cpath d='M8 18v2M12 14v10M16 10v14M20 13v8M24 16v4' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <style>
+      :root {
+        --background: oklch(0.975 0.006 155);
+        --foreground: oklch(0.24 0.028 155);
+        --primary: oklch(0.78 0.19 157);
+        --primary-foreground: oklch(0.19 0.04 155);
+        --secondary: oklch(0.91 0.075 155);
+        --muted: oklch(0.94 0.018 155);
+        --muted-foreground: oklch(0.46 0.025 155);
+        --brand: oklch(0.48 0.12 155);
+        --border: oklch(0.84 0.025 155);
+        --card: oklch(0.99 0.003 155);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+      }
+      a { color: inherit; text-decoration: none; }
+      button, .cut-button { font: inherit; cursor: pointer; }
+      button:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+      .page-width { width: min(100% - 3rem, 72rem); margin-inline: auto; }
+      .eyebrow { font-family: "IBM Plex Mono", monospace; font-size: 0.65rem; font-weight: 500; letter-spacing: 0.04em; }
+      .icon { width: 16px; height: 16px; flex-shrink: 0; }
+      .status-dot { display: inline-block; width: 6px; height: 6px; background: var(--brand); border-radius: 50%; }
+      .announcement {
+        background: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        padding: 0.6rem 1rem;
+        font-size: 0.7rem;
+        color: var(--primary-foreground);
+      }
+      .announcement a { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: underline; text-underline-offset: 3px; }
+      .site-header { border-bottom: 1px dashed var(--border); background: var(--background); position: sticky; top: 0; z-index: 5; }
+      .header-inner { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .logo { display: flex; align-items: center; gap: 0.5rem; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; }
+      .logo .icon { width: 27px; height: 27px; color: var(--brand); }
+      .logo .dot { color: var(--primary); }
+      .site-header nav { display: flex; gap: 2rem; font-family: "IBM Plex Mono", monospace; font-size: 0.7rem; text-transform: uppercase; }
+      .site-header nav a:hover { color: var(--brand); }
+      .cut-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        border: 0;
+        background: var(--foreground);
+        color: var(--background);
+        border-radius: 0;
+        clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+        padding: 0.7rem 1.7rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+      .cut-button .icon { width: 14px; height: 14px; }
+      .cut-button:hover { background: var(--brand); color: white; }
+      .hero-section { padding-top: 3rem; border-inline: 1px dashed var(--border); }
+      .hero-copy { text-align: center; padding-inline: 1.2rem; }
+      .hero-copy .eyebrow { display: flex; align-items: center; justify-content: center; gap: 0.55rem; color: var(--muted-foreground); }
+      .hero-copy h1 { font-size: 4.4rem; font-weight: 700; line-height: 1.05; margin: 1rem 0 0; letter-spacing: -0.04em; }
+      .hero-title { display: block; font-size: 3.1rem; font-weight: 600; }
+      .hero-title .accent { color: var(--brand); }
+      .hero-copy p { margin: 1rem auto 0; max-width: 36rem; font-size: 0.95rem; line-height: 1.65; color: var(--muted-foreground); }
+      .hero-jump { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1.2rem; font-size: 0.75rem; text-decoration: underline; text-underline-offset: 4px; }
+      .demo-stage { margin-top: 2rem; }
+      .demo-tabs { display: flex; justify-content: center; gap: 0; border-top: 1px dashed var(--border); border-bottom: 1px solid var(--border); overflow-x: auto; }
+      .demo-tab {
+        flex-shrink: 0;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+        height: 48px;
+        font-size: 0.7rem;
+        padding-inline: 1.1rem;
+        color: var(--muted-foreground);
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .demo-tab .icon { width: 14px; height: 14px; }
+      .demo-tab.selected { color: var(--foreground); background: var(--secondary); }
+      .demo-tab.selected::after { content: ""; position: absolute; height: 2px; background: var(--brand); inset: auto 0 0; }
+      .scene-composition { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 370px; }
+      .toy-space { min-width: 0; display: flex; flex-direction: column; }
+      .toy-canvas { width: 100%; height: 300px; display: block; }
+      .toy-controls { display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem 1rem 1.2rem; font-size: 0.65rem; }
+      .toy-controls button {
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--foreground);
+      }
+      .toy-controls button.ghost { background: transparent; border-color: transparent; }
+      .toy-controls button .icon { width: 14px; height: 14px; }
+      .toy-controls .status { width: 92px; }
+      .sample-label { color: var(--muted-foreground); font-size: 0.6rem; margin-left: 0.2rem; }
+      .transcript-space { border-left: 1px dashed var(--border); margin: 1.3rem 1.5rem 1.3rem 0; padding-left: 1.5rem; min-width: 0; display: flex; flex-direction: column; }
+      .transcript-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-family: "IBM Plex Mono", monospace; font-size: 0.58rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
+      .transcript-heading .label { display: flex; align-items: center; gap: 0.4rem; }
+      .transcript-heading .sample { color: var(--brand); }
+      .transcript { flex: 1; min-height: 228px; display: flex; flex-direction: column; gap: 1rem; padding: 1rem 0; }
+      .transcript-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0.8rem; animation: appear 0.3s ease; }
+      .transcript-line .who { font-family: "IBM Plex Mono", monospace; font-size: 0.58rem; color: var(--brand); }
+      .transcript-line small { display: block; color: var(--muted-foreground); font-size: 0.55rem; margin-top: 0.3rem; }
+      .transcript-line p { margin: 0; font-size: 0.8rem; line-height: 1.55; }
+      .transcript-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; color: var(--muted-foreground); font-size: 0.7rem; flex: 1; }
+      .transcript-wait .icon { width: 34px; height: 34px; color: var(--brand); }
+      .listening-icon { animation: breathe 1s infinite; }
+      .typing-cursor { display: inline-block; width: 6px; height: 12px; margin-left: 2px; background: var(--brand); vertical-align: text-bottom; animation: blink 0.7s infinite; }
+      .transcript-result { display: flex; flex-wrap: wrap; gap: 1rem; border-top: 1px solid var(--border); padding-top: 0.9rem; font-size: 0.7rem; }
+      .transcript-result span { display: flex; align-items: center; gap: 0.4rem; }
+      .transcript-result .icon { width: 13px; height: 13px; }
+      .transcript-result .done { color: var(--brand); }
+      .sequence-strip { display: flex; align-items: center; justify-content: center; gap: 2rem; border-top: 1px dashed var(--border); padding: 1rem; font-family: "IBM Plex Mono", monospace; font-size: 0.6rem; color: var(--muted-foreground); }
+      .sequence-strip .icon { width: 14px; height: 14px; }
+      .sequence-strip .active { color: var(--brand); font-weight: 600; }
+      .business-band { border-block: 1px solid var(--border); background: var(--muted); }
+      .business-strip { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.4rem; font-size: 0.8rem; }
+      .business-strip span { display: flex; align-items: center; gap: 0.5rem; }
+      .business-strip .icon { width: 16px; height: 16px; color: var(--brand); }
+      .content-section { padding-block: 5rem; }
+      .section-heading { margin-bottom: 2.5rem; }
+      .section-heading .eyebrow { color: var(--brand); }
+      .section-heading h2 { font-size: 2.5rem; line-height: 1.15; font-weight: 600; margin: 0.9rem 0 0; letter-spacing: -0.03em; }
+      .section-heading p { font-size: 0.9rem; color: var(--muted-foreground); margin: 0.8rem 0 0; max-width: 36rem; }
+      .process-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--border); }
+      .process-grid article { padding: 2rem; }
+      .process-grid article + article { border-left: 1px dashed var(--border); }
+      .step-top { display: flex; align-items: center; justify-content: space-between; color: var(--brand); font-family: "IBM Plex Mono", monospace; font-size: 0.65rem; }
+      .step-top .icon { width: 24px; height: 24px; }
+      .process-grid h3 { margin: 1.5rem 0 0; font-size: 1.1rem; font-weight: 600; }
+      .process-grid p { margin: 0.8rem 0 0; font-size: 0.82rem; line-height: 1.7; color: var(--muted-foreground); }
+      .language-band { background: var(--secondary); padding-block: 4rem; border-block: 1px solid var(--border); }
+      footer.site-footer { border-top: 1px dashed var(--border); padding-block: 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.7rem; color: var(--muted-foreground); }
+      footer.site-footer .logo { font-size: 1.3rem; color: var(--foreground); }
+      footer.site-footer a:hover { color: var(--brand); }
+      @keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+      @keyframes breathe { 50% { transform: scaleY(0.6); } }
+      @keyframes blink { 50% { opacity: 0; } }
+      @media (max-width: 900px) {
+        .site-header nav { gap: 1rem; }
+        .hero-copy h1 { font-size: 3.8rem; }
+        .hero-title { font-size: 2.6rem; }
+        .demo-tab { padding-inline: 0.6rem; }
+        .toy-controls { flex-wrap: wrap; }
+        .process-grid article { padding: 1.5rem; }
+      }
+      @media (max-width: 600px) {
+        .page-width { width: calc(100% - 2rem); }
+        .announcement { font-size: 0.58rem; gap: 0.4rem; }
+        .header-inner { height: 64px; }
+        .site-header nav { display: none; }
+        .logo { font-size: 1.6rem; }
+        .hero-section { padding-top: 2rem; }
+        .hero-copy h1 { font-size: 3rem; }
+        .hero-title { font-size: 1.9rem; }
+        .hero-copy p { font-size: 0.8rem; }
+        .demo-tabs { justify-content: flex-start; }
+        .scene-composition { grid-template-columns: minmax(0, 1fr); }
+        .toy-canvas { height: 230px; }
+        .transcript-space { border-left: 0; border-top: 1px dashed var(--border); margin: 0 1rem 1rem; padding: 1rem 0 0; }
+        .transcript { min-height: 200px; }
+        .sequence-strip { gap: 0.5rem; font-size: 0.47rem; flex-wrap: wrap; }
+        .business-strip { flex-wrap: wrap; justify-content: flex-start; gap: 1rem 1.5rem; }
+        .business-strip .eyebrow { flex-basis: 100%; }
+        .section-heading h2 { font-size: 1.8rem; }
+        .content-section { padding-block: 3rem; }
+        .process-grid { grid-template-columns: 1fr; }
+        .process-grid article + article { border-left: 0; border-top: 1px dashed var(--border); }
+        footer.site-footer { flex-wrap: wrap; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="announcement">
+      <span class="status-dot"></span>
+      In development · not taking real calls yet
+      <a href="#languages">Meet {{ app_name }} <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+    </div>
 
-{% block title %}A phone receptionist that speaks your caller's language{% endblock %}
-
-{% block content %}
-
-<!-- Section 1: the hero. The big headline, one paragraph, and the two main buttons. -->
-<section class="mx-auto max-w-5xl px-4 pt-12 pb-10 text-center sm:px-6 sm:pt-20">
-  <!-- An honest badge: the product cannot take real calls yet -->
-  <p class="inline-block rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-medium text-indigo-600">
-    In development · not taking real calls yet
-  </p>
-
-  <!-- text-3xl on a phone, sm:text-5xl from small screens up -->
-  <h1 class="mx-auto mt-5 max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl sm:leading-tight">
-    A phone receptionist that answers in your caller's language
-  </h1>
-
-  <p class="mx-auto mt-5 max-w-2xl text-base text-slate-600 sm:text-lg">
-    {{ app_name }} is an AI receptionist for US small businesses. It is being built to pick up the
-    phone day and night, speak English, Hinglish, Hindi, Telugu, Tamil and Spanish, book
-    appointments, and text the caller a confirmation.
-  </p>
-
-  <!-- The call to action. On a phone the buttons sit one under the other. -->
-  <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-    <a href="/contact" class="w-full rounded-full bg-indigo-600 px-6 py-3 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto">Book a demo</a>
-    <a href="/how-it-works" class="w-full rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto">See how it works</a>
-  </div>
-</section>
-
-<!-- Section 2: a picture of the product, drawn with HTML in the style of the dashboard.
-     The call in it is made up, and the page says so. -->
-<section class="mx-auto max-w-5xl px-4 pb-14 sm:px-6">
-  <div class="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3">
-      <h2 class="text-sm font-medium">Call from +1 (555) 010-0142</h2>
-      <span class="font-mono text-xs uppercase tracking-widest text-indigo-500">Example call</span>
+    <header class="site-header">
+      <div class="page-width header-inner">
+        <a href="#top" class="logo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" /></svg>
+          <span>{{ app_name|lower }}<span class="dot">.</span></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#languages">Languages</a>
+          <a href="/dashboard">Dashboard</a>
+        </nav>
+        <a class="cut-button" href="#demo">Watch demo <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
     </header>
 
-    <div class="px-5 py-5 sm:px-8">
-      <!-- The checklist of what the receptionist did on the call -->
-      <ul class="space-y-3 text-sm">
-        {% for step in [
-          "Greeted the caller in Telugu",
-          "Booked a teeth cleaning for Tuesday 2:00 PM",
-          "Cancelled the old Friday appointment",
-          "Sent an SMS confirmation",
-        ] %}
-        <li class="flex items-center gap-3">
-          <svg class="size-5 shrink-0 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-          </svg>
-          <span>{{ step }}</span>
-        </li>
-        {% endfor %}
-      </ul>
+    <main id="top">
+      <section class="hero-section page-width">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="status-dot"></span> Your multilingual phone receptionist</div>
+          <h1>{{ app_name }}<span class="dot" style="color: var(--primary)">.</span><span class="hero-title">Every call. <span class="accent">Answered.</span></span></h1>
+          <p>Answers in your caller’s language. Books the appointment. Sends the confirmation. You get back to business.</p>
+          <a class="hero-jump" href="#demo">See a conversation unfold <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
+        </div>
 
-      <p class="mt-6 text-sm font-medium">Done. 1 booked, 1 cancelled:</p>
+        <div id="demo" class="demo-stage">
+          <div class="demo-tabs" role="tablist" aria-label="Business demos" id="demo-tabs"></div>
+          <div class="scene-composition">
+            <div class="toy-space">
+              <canvas id="toy" class="toy-canvas" role="img" aria-label="A person seated at a table, holding a phone"></canvas>
+              <div class="toy-controls">
+                <button type="button" id="play-toggle" aria-label="Pause demo">
+                  <svg id="icon-pause" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>
+                  <svg id="icon-play" class="icon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>
+                </button>
+                <button type="button" class="ghost" id="replay" aria-label="Replay demo">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
+                </button>
+                <span class="status" id="play-status">Speaking…</span>
+                <span class="sample-label">Animated sample</span>
+              </div>
+            </div>
+            <div class="transcript-space" role="tabpanel" id="transcript-panel" aria-label="Dental Clinic sample conversation">
+              <div class="transcript-heading">
+                <span class="label"><span class="status-dot"></span> Call transcript</span>
+                <span class="sample">Sample</span>
+              </div>
+              <div class="transcript" id="transcript" aria-live="polite"></div>
+              <div class="transcript-result">
+                <span id="appt-line"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg> <span id="appt-text">Appointment pending</span></span>
+                <span id="sms-line"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></svg> <span id="sms-text">SMS pending</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="sequence-strip" id="sequence">
+            <span data-step="speaking">01 / Speak</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            <span data-step="transcribing">02 / Transcribe</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            <span data-step="booked">03 / Book and confirm</span>
+          </div>
+        </div>
+      </section>
 
-      <table class="mt-3 w-full text-left text-sm">
-        <thead>
-          <tr class="border-b border-slate-200">
-            <th class="py-2 pr-3 font-medium">Status</th>
-            <th class="py-2 pr-3 font-medium">When</th>
-            <th class="py-2 font-medium">Service</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="border-b border-slate-100">
-            <td class="py-2 pr-3 text-green-700">Confirmed</td>
-            <td class="py-2 pr-3">Tue, 2:00 PM</td>
-            <td class="py-2">Teeth cleaning</td>
-          </tr>
-          <tr class="border-b border-slate-100">
-            <td class="py-2 pr-3 text-red-600">Cancelled</td>
-            <td class="py-2 pr-3">Fri, 4:00 PM</td>
-            <td class="py-2">Whitening consult</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="mt-4 flex flex-wrap gap-2">
-        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">Telugu</span>
-        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">2m 14s</span>
+      <div class="business-band">
+        <div class="page-width business-strip">
+          <span class="eyebrow">Built for your everyday</span>
+          <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /><path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" /></svg> Clinics</span>
+          <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg> Restaurants</span>
+          <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /><path d="M8.12 8.12 12 12" /><path d="M20 4 8.12 15.88" /><circle cx="6" cy="18" r="3" /><path d="M14.8 14.8 20 20" /></svg> Salons</span>
+          <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></svg> Auto repair</span>
+        </div>
       </div>
-    </div>
 
-    <footer class="border-t border-slate-200 px-5 py-3 text-xs text-slate-500 sm:px-8">
-      This is an example with made-up data. It shows what the business owner sees after a call.
+      <section id="how" class="content-section page-width">
+        <div class="section-heading">
+          <span class="eyebrow">01 / How it works</span>
+          <h2>The call is just the beginning.</h2>
+          <p>One conversation. Everything taken care of.</p>
+        </div>
+        <div class="process-grid">
+          <article>
+            <div class="step-top"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384" /></svg><span>01</span></div>
+            <h3>Keep your number</h3>
+            <p>Forward missed calls to {{ app_name }}. Your customers use the same number they already know.</p>
+          </article>
+          <article>
+            <div class="step-top"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg><span>02</span></div>
+            <h3>Speak their language</h3>
+            <p>Multilingual conversations are being developed. Language availability will be shared closer to launch.</p>
+          </article>
+          <article>
+            <div class="step-top"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg><span>03</span></div>
+            <h3>Make it a booking</h3>
+            <p>{{ app_name }} checks your calendar, reserves the appointment, and sends a confirmation text.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="languages" class="language-band">
+        <div class="page-width">
+          <div class="section-heading">
+            <span class="eyebrow">02 / Multilingual</span>
+            <h2>22 languages. Still in development.</h2>
+            <p>We’re building {{ app_name }}’s multilingual experience. Details will be shared as we get closer to launch. The conversations above are animated samples, not live calls.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer page-width">
+      <a href="#top" class="logo">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" /><path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" /></svg>
+        <span>{{ app_name|lower }}<span class="dot">.</span></span>
+      </a>
+      <span>© 2026 {{ app_name }}</span>
+      <a href="/dashboard">Owner dashboard</a>
+      <a href="#top">Back to top ↑</a>
     </footer>
-  </div>
-</section>
 
-<!-- Section 3: what the product is meant to do, as six cards.
-     One column on a phone, two on a small screen, three on a wide one. -->
-<section class="mx-auto max-w-5xl px-4 pb-14 sm:px-6">
-  <h2 class="text-center text-2xl font-semibold tracking-tight">What it is being built to do</h2>
+    <script>
+      (function () {
+        var DEMOS = [
+          { tab: "Dental Clinic", language: "Telugu", appt: "Tue, 2:00 PM", icon: "stethoscope", msgs: [
+            { who: "caller", text: "Namaskaram. Tuesday afternoon teeth cleaning book cheyagalara?" },
+            { who: "hello", text: "Namaskaram. Tuesday 2:00 PM free undi. Book cheyana?" },
+            { who: "caller", text: "Avunu, please book cheyandi." },
+            { who: "hello", text: "Book ayyindi. SMS confirmation pampistunnanu." }
+          ]},
+          { tab: "Indian Restaurant", language: "Hindi", appt: "Sat, 8:00 PM", icon: "utensils", msgs: [
+            { who: "caller", text: "Namaste, Saturday raat ko 6 logon ke liye table milega?" },
+            { who: "hello", text: "Ji haan, 8 baje table available hai. Book kar doon?" },
+            { who: "caller", text: "Haan, please kar dijiye." },
+            { who: "hello", text: "Booking ho gayi. Confirmation SMS bhej raha hoon." }
+          ]},
+          { tab: "Auto Repair", language: "Spanish", appt: "Mon, 9:30 AM", icon: "wrench", msgs: [
+            { who: "caller", text: "Hola, ¿tienen espacio para un cambio de aceite el lunes?" },
+            { who: "hello", text: "Sí, tenemos lunes a las 9:30 AM. ¿Lo reservo?" },
+            { who: "caller", text: "Perfecto, sí por favor." },
+            { who: "hello", text: "Listo. Le envío la confirmación por SMS." }
+          ]},
+          { tab: "Hair Salon", language: "Tamil", appt: "Thu, 4:15 PM", icon: "scissors", msgs: [
+            { who: "caller", text: "Vanakkam, Thursday haircut appointment kidaikuma?" },
+            { who: "hello", text: "Vanakkam. Thursday 4:15 PM free-a irukku. Book pannatuma?" },
+            { who: "caller", text: "Seri, book pannunga." },
+            { who: "hello", text: "Book aayiduchu. SMS anuppuren." }
+          ]},
+          { tab: "SMS & Calendar", language: "Hinglish", appt: "Fri, 11:00 AM", icon: "message", msgs: [
+            { who: "caller", text: "Hi, Friday morning consultation slot hai kya?" },
+            { who: "hello", text: "Yes, 11 AM free hai. Calendar mein add kar doon?" },
+            { who: "caller", text: "Haan, add kar do." },
+            { who: "hello", text: "Done! Calendar invite aur SMS dono bhej diye." }
+          ]}
+        ];
+        var ICONS = {
+          stethoscope: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
+          utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+          wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+          scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+          message: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>'
+        };
+        var CALL_DURATION = 18000;
+        var tab = 0;
+        var elapsed = 0;
+        var playing = true;
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) { elapsed = CALL_DURATION; playing = false; }
 
-  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        var tabsEl = document.getElementById("demo-tabs");
+        var transcriptEl = document.getElementById("transcript");
+        var panel = document.getElementById("transcript-panel");
+        var statusEl = document.getElementById("play-status");
+        var playBtn = document.getElementById("play-toggle");
+        var iconPause = document.getElementById("icon-pause");
+        var iconPlay = document.getElementById("icon-play");
+        var apptText = document.getElementById("appt-text");
+        var smsText = document.getElementById("sms-text");
+        var smsLine = document.getElementById("sms-line");
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <svg class="size-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-      </svg>
-      <h3 class="mt-3 font-medium">Answer every call, day and night</h3>
-      <p class="mt-1 text-sm text-slate-600">The receptionist picks up as soon as the phone rings. No hold music, no voicemail, also after closing time.</p>
-    </div>
+        DEMOS.forEach(function (demo, index) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "demo-tab" + (index === 0 ? " selected" : "");
+          button.setAttribute("role", "tab");
+          button.setAttribute("aria-selected", index === 0 ? "true" : "false");
+          button.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[demo.icon] + "</svg>" + demo.tab;
+          button.addEventListener("click", function () { select(index); });
+          tabsEl.appendChild(button);
+        });
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <svg class="size-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" />
-      </svg>
-      <h3 class="mt-3 font-medium">Speak six languages</h3>
-      <p class="mt-1 text-sm text-slate-600">The caller talks the way they talk at home, and the receptionist answers in the same language.</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        {% for language in ["English", "Hinglish", "Hindi", "Telugu", "Tamil", "Spanish"] %}
-        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">{{ language }}</span>
-        {% endfor %}
-      </div>
-    </div>
+        function callFrame(timeValue) {
+          var time = Math.max(0, Math.min(timeValue, CALL_DURATION));
+          var messageIndex = Math.min(3, Math.floor(time / 4000));
+          var local = time % 4000;
+          var phase = time >= 16000 ? "complete" : local < 2000 ? "speaking" : "transcribing";
+          return {
+            phase: phase,
+            messageIndex: messageIndex,
+            completedMessages: Math.min(4, Math.floor(time / 4000)),
+            typingProgress: phase === "transcribing" ? (local - 2000) / 2000 : 0,
+            booked: time >= 16000,
+            sms: time >= 18000
+          };
+        }
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <svg class="size-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-      </svg>
-      <h3 class="mt-3 font-medium">Book appointments</h3>
-      <p class="mt-1 text-sm text-slate-600">It looks for a free slot in your calendar, then books, moves or cancels the appointment during the call.</p>
-    </div>
+        function stamp(index) {
+          var seconds = index * 4 + 2;
+          return "00:" + String(seconds).padStart(2, "0");
+        }
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <svg class="size-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-      </svg>
-      <h3 class="mt-3 font-medium">Text a confirmation</h3>
-      <p class="mt-1 text-sm text-slate-600">After the call, the caller gets an SMS with the date and time, so nobody has to write it down.</p>
-    </div>
+        function line(who, time, text, typing) {
+          var row = document.createElement("div");
+          row.className = "transcript-line";
+          var label = document.createElement("span");
+          label.className = "who";
+          label.textContent = who === "caller" ? "CALLER" : "HELLO";
+          var small = document.createElement("small");
+          small.textContent = time;
+          label.appendChild(small);
+          var paragraph = document.createElement("p");
+          paragraph.textContent = text;
+          if (typing) {
+            var cursor = document.createElement("span");
+            cursor.className = "typing-cursor";
+            paragraph.appendChild(cursor);
+          }
+          row.appendChild(label);
+          row.appendChild(paragraph);
+          return row;
+        }
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <svg class="size-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
-      </svg>
-      <h3 class="mt-3 font-medium">Show you every call</h3>
-      <p class="mt-1 text-sm text-slate-600">The owner dashboard lists each call with a short summary, the appointments that came out of it, and the full transcript.</p>
-    </div>
+        function render() {
+          var demo = DEMOS[tab];
+          var frame = callFrame(elapsed);
+          var active = demo.msgs[frame.messageIndex];
+          transcriptEl.replaceChildren();
+          demo.msgs.slice(0, frame.completedMessages).forEach(function (msg, index) {
+            transcriptEl.appendChild(line(msg.who, stamp(index), msg.text, false));
+          });
+          if (frame.phase === "transcribing" && active) {
+            var count = Math.ceil(active.text.length * frame.typingProgress);
+            transcriptEl.appendChild(line(active.who, stamp(frame.messageIndex), active.text.slice(0, count), true));
+          }
+          if (frame.completedMessages === 0 && frame.phase === "speaking") {
+            var wait = document.createElement("div");
+            wait.className = "transcript-wait";
+            wait.innerHTML = '<svg class="icon' + (playing ? " listening-icon" : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><span>Listening to the caller…</span>';
+            transcriptEl.appendChild(wait);
+          }
+          panel.setAttribute("aria-label", demo.tab + " sample conversation");
+          apptText.textContent = frame.booked ? demo.appt : "Appointment pending";
+          smsText.textContent = frame.sms ? "SMS delivered" : "SMS pending";
+          smsLine.classList.toggle("done", frame.sms);
+          var speaking = frame.phase === "speaking";
+          statusEl.textContent = frame.booked ? "Call complete" : !playing ? "Paused" : speaking ? "Speaking…" : "Transcribing…";
+          iconPause.hidden = !playing;
+          iconPlay.hidden = playing;
+          playBtn.setAttribute("aria-label", playing ? "Pause demo" : "Play demo");
+          document.querySelectorAll("#sequence span").forEach(function (step) {
+            var name = step.getAttribute("data-step");
+            var on = (name === "speaking" && speaking) || (name === "transcribing" && frame.phase === "transcribing") || (name === "booked" && frame.booked);
+            step.classList.toggle("active", on);
+          });
+          toy.speaking = speaking;
+          toy.playing = playing;
+          toy.complete = frame.booked;
+          var canvas = document.getElementById("toy");
+          canvas.setAttribute("aria-label", frame.booked ? "Stick figure seated at a table after finishing the sample call" : speaking ? "Stick figure holding a phone to his ear, talking and gesturing while seated at a table" : "Stick figure holding a phone to his ear while the sample call is transcribed");
+        }
 
-    <!-- The sixth card is a link to the How it works page -->
-    <a href="/how-it-works" class="flex flex-col justify-center rounded-2xl border border-indigo-200 bg-indigo-50 p-5 hover:bg-indigo-100">
-      <h3 class="font-medium text-indigo-700">See one call, step by step</h3>
-      <p class="mt-1 text-sm text-indigo-700">From the first ring to the text message, and which steps are built so far.</p>
-      <span class="mt-3 text-sm font-medium text-indigo-700">How it works →</span>
-    </a>
-  </div>
-</section>
+        function select(index) {
+          tab = index;
+          elapsed = 0;
+          playing = !reduced;
+          if (reduced) elapsed = CALL_DURATION;
+          Array.prototype.forEach.call(tabsEl.children, function (button, i) {
+            var on = i === index;
+            button.classList.toggle("selected", on);
+            button.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          render();
+        }
 
-<!-- Section 4: what exists today and what does not. Keep this list true:
-     move a line from the right card to the left card only when that part really works. -->
-<section class="mx-auto max-w-5xl px-4 pb-14 sm:px-6">
-  <h2 class="text-center text-2xl font-semibold tracking-tight">Where the product is today</h2>
-  <p class="mx-auto mt-2 max-w-2xl text-center text-sm text-slate-600">
-    {{ app_name }} is not finished. Here is exactly what works now and what is still to come.
-  </p>
+        document.getElementById("play-toggle").addEventListener("click", function () {
+          if (elapsed >= CALL_DURATION) elapsed = 0;
+          playing = !playing;
+          render();
+        });
+        document.getElementById("replay").addEventListener("click", function () {
+          elapsed = reduced ? CALL_DURATION : 0;
+          playing = !reduced;
+          render();
+        });
 
-  <div class="mt-8 grid gap-4 sm:grid-cols-2">
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <h3 class="inline-block rounded-md border border-green-200 bg-green-50 px-2 py-1 font-mono text-xs text-green-700">Built</h3>
-      <ul class="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-700">
-        <li>The owner dashboard: calls, appointments, transcripts and business settings, shown with sample calls</li>
-        <li>This website and the demo request form</li>
-      </ul>
-    </div>
+        setInterval(function () {
+          if (!playing) return;
+          elapsed = Math.min(elapsed + 100, CALL_DURATION);
+          if (elapsed >= CALL_DURATION) playing = false;
+          render();
+        }, 100);
 
-    <div class="rounded-2xl border border-slate-200 bg-white p-5">
-      <h3 class="inline-block rounded-md border border-orange-200 bg-orange-50 px-2 py-1 font-mono text-xs text-orange-700">Not built yet</h3>
-      <ul class="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-700">
-        <li>Answering real phone calls</li>
-        <li>Booking into a real calendar</li>
-        <li>Sending real text messages</li>
-        <li>Accounts: the log in and sign up screens are a preview</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- Section 5: the call to action again, at the bottom of the page -->
-<section class="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
-  <div class="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-lg">
-    <h2 class="text-2xl font-semibold tracking-tight">Want to see it for your business?</h2>
-    <p class="mx-auto mt-2 max-w-xl text-sm text-slate-600">
-      Tell us what your business does and which languages your callers speak. We will show you what is built so far.
-    </p>
-    <a href="/contact" class="mt-6 inline-block rounded-full bg-indigo-600 px-6 py-3 text-sm font-medium text-white hover:bg-indigo-700">Book a demo</a>
-  </div>
-</section>
-
-{% endblock %}
+        var toy = { speaking: true, playing: true, complete: false };
+        var canvas = document.getElementById("toy");
+        var ctx = canvas.getContext("2d");
+        function cssColor(name) {
+          var raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+          var probe = document.createElement("span");
+          probe.style.color = raw;
+          document.body.appendChild(probe);
+          var value = getComputedStyle(probe).color;
+          probe.remove();
+          return value;
+        }
+        var ink = cssColor("--foreground");
+        var green = cssColor("--primary");
+        var mint = cssColor("--secondary");
+        var paper = cssColor("--background");
+        var subtle = cssColor("--border");
+        var drawn = 0;
+        function stroke(points, color, width) {
+          ctx.beginPath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          points.forEach(function (point, i) {
+            if (i === 0) ctx.moveTo(point[0], point[1]);
+            else ctx.lineTo(point[0], point[1]);
+          });
+          ctx.stroke();
+        }
+        function box(x, y, w, h, r, fill, strokeColor) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        function circle(x, y, r, fill) {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        function draw() {
+          drawn += 1;
+          var width = canvas.clientWidth;
+          var height = canvas.clientHeight;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+          var scale = Math.min(width / 520, height / 380);
+          ctx.translate(width / 2, height / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-260, -190);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.setLineDash([12, 14]);
+          stroke([[62, 324], [458, 324]], ink, 3);
+          ctx.setLineDash([]);
+          var talking = toy.speaking && toy.playing;
+          var movement = talking && !reduced ? Math.sin(drawn * 0.09) : 0;
+          var bob = movement * 2.5;
+          stroke([[150, 140], [154, 250]], ink, 4);
+          stroke([[170, 146], [172, 250]], ink, 3);
+          stroke([[148, 140], [172, 146]], ink, 3);
+          stroke([[146, 250], [238, 250]], ink, 5);
+          stroke([[156, 252], [148, 322]], ink, 3.5);
+          stroke([[230, 252], [240, 322]], ink, 3.5);
+          ctx.save();
+          ctx.translate(0, bob);
+          ctx.beginPath();
+          ctx.arc(212, 138, 23, 0, Math.PI * 2);
+          ctx.fillStyle = paper;
+          ctx.fill();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+          stroke([[198, 246], [206, 166]], ink, 4);
+          stroke([[206, 166], [212, 156]], ink, 4);
+          stroke([[196, 248], [262, 250], [266, 318], [288, 320]], ink, 4);
+          stroke([[192, 252], [250, 256], [254, 318], [274, 320]], subtle, 3);
+          if (!toy.complete) {
+            stroke([[204, 176], [178, 192], [187, 143]], ink, 4);
+            circle(187, 143, 4, ink);
+            ctx.save();
+            ctx.translate(187, 136);
+            ctx.rotate(-0.12);
+            box(-8, -23, 16, 46, 4, paper, ink);
+            box(-4, -15, 8, 27, 1, mint, green);
+            circle(0, 17, 1.5, ink);
+            ctx.restore();
+          } else {
+            stroke([[204, 182], [238, 214], [288, 212]], subtle, 3);
+          }
+          var gesture = movement * 9;
+          stroke([[206, 176], [248, 202], [281, talking ? 181 + gesture : 206]], ink, 4);
+          if (talking) {
+            stroke([[281, 181 + gesture], [287, 172 + gesture]], ink, 2.5);
+            stroke([[281, 181 + gesture], [292, 179 + gesture]], ink, 2.5);
+          }
+          circle(222, 132, 2, ink);
+          if (talking) {
+            ctx.beginPath();
+            ctx.ellipse(228, 145, 4, reduced ? 4 : 3 + Math.abs(Math.sin(drawn * 0.22)) * 5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = ink;
+            ctx.fill();
+          } else {
+            stroke([[225, 146], [231, 146]], ink, 2);
+          }
+          ctx.restore();
+          stroke([[300, 204], [470, 204]], ink, 5);
+          stroke([[312, 208], [312, 322]], ink, 3.5);
+          stroke([[452, 208], [452, 322]], ink, 3.5);
+          stroke([[312, 268], [452, 268]], subtle, 2.5);
+          box(326, 186, 18, 16, 2, paper, ink);
+          ctx.beginPath();
+          ctx.arc(346, 193, 6, -1.2, 1.2);
+          ctx.strokeStyle = subtle;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          if (toy.complete) box(383, 194, 44, 8, 3, mint, green);
+          stroke([[86, 150], [122, 150]], subtle, 2.5);
+          stroke([[100, 196], [139, 196]], subtle, 2.5);
+          stroke([[112, 240], [141, 240]], subtle, 2.5);
+          if (talking) {
+            for (var i = 0; i < 3; i += 1) {
+              ctx.globalAlpha = reduced ? 0.5 : 0.3 + Math.abs(Math.sin(drawn * 0.07 - i)) * 0.5;
+              ctx.beginPath();
+              ctx.arc(246, 146, 26 + i * 13, -0.5, 0.5);
+              ctx.strokeStyle = green;
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = ink;
+          ctx.font = '11px "IBM Plex Mono", monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(toy.complete ? "/ sample complete" : "/ speaking → transcribing", 260, 362);
+          if (!reduced) requestAnimationFrame(draw);
+        }
+        draw();
+        if (reduced) new ResizeObserver(function () { draw(); }).observe(canvas);
+        render();
+      })();
+    </script>
+  </body>
+</html>
