@@ -29,6 +29,15 @@ class Settings(BaseSettings):
 
     database_url: str = default_database_url()
 
+    # From the Twilio console. Empty on a laptop means /incoming-call
+    # accepts the test request. Set it before a public number points here,
+    # or any stranger can post a fake call.
+    twilio_auth_token: str = ""
+
+    # The https address Twilio can reach, such as an ngrok address.
+    # Leave it empty and the app uses the address of the request itself.
+    public_base_url: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
