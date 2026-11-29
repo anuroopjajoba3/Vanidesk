@@ -98,22 +98,9 @@
       .demo-tab.selected::after { content: ""; position: absolute; height: 2px; background: var(--brand); inset: auto 0 0; }
       .scene-composition { display: grid; grid-template-columns: 1fr 1.05fr; min-height: 370px; }
       .toy-space { min-width: 0; display: flex; flex-direction: column; }
-      .toy-canvas { width: 100%; height: 300px; display: block; }
-      .toy-controls { display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem 1rem 1.2rem; font-size: 0.65rem; }
-      .toy-controls button {
-        width: 30px;
-        height: 30px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--card);
-        border: 1px solid var(--border);
-        color: var(--foreground);
-      }
-      .toy-controls button.ghost { background: transparent; border-color: transparent; }
-      .toy-controls button .icon { width: 14px; height: 14px; }
-      .toy-controls .status { width: 92px; }
-      .sample-label { color: var(--muted-foreground); font-size: 0.6rem; margin-left: 0.2rem; }
+      .toy-canvas { width: 100%; height: 300px; display: block; will-change: transform; }
+      .sample-label { display: block; text-align: center; padding: 0 1rem 1.2rem; color: var(--muted-foreground); font-family: "IBM Plex Mono", monospace; font-size: 0.62rem; }
+      .hero-copy, .transcript-space { will-change: transform; }
       .transcript-space { border-left: 1px dashed var(--border); margin: 1.3rem 1.5rem 1.3rem 0; padding-left: 1.5rem; min-width: 0; display: flex; flex-direction: column; }
       .transcript-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-family: "IBM Plex Mono", monospace; font-size: 0.58rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
       .transcript-heading .label { display: flex; align-items: center; gap: 0.4rem; }
@@ -162,7 +149,6 @@
         .hero-copy h1 { font-size: 3.8rem; }
         .hero-title { font-size: 2.6rem; }
         .demo-tab { padding-inline: 0.6rem; }
-        .toy-controls { flex-wrap: wrap; }
         .process-grid article { padding: 1.5rem; }
       }
       @media (max-width: 600px) {
@@ -231,17 +217,7 @@
           <div class="scene-composition">
             <div class="toy-space">
               <canvas id="toy" class="toy-canvas" role="img" aria-label="A person seated at a table, holding a phone"></canvas>
-              <div class="toy-controls">
-                <button type="button" id="play-toggle" aria-label="Pause demo">
-                  <svg id="icon-pause" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>
-                  <svg id="icon-play" class="icon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>
-                </button>
-                <button type="button" class="ghost" id="replay" aria-label="Replay demo">
-                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
-                </button>
-                <span class="status" id="play-status">Speaking…</span>
-                <span class="sample-label">Animated sample</span>
-              </div>
+              <p class="sample-label">Animated sample</p>
             </div>
             <div class="transcript-space" role="tabpanel" id="transcript-panel" aria-label="Dental Clinic sample conversation">
               <div class="transcript-heading">
@@ -372,10 +348,6 @@
         var tabsEl = document.getElementById("demo-tabs");
         var transcriptEl = document.getElementById("transcript");
         var panel = document.getElementById("transcript-panel");
-        var statusEl = document.getElementById("play-status");
-        var playBtn = document.getElementById("play-toggle");
-        var iconPause = document.getElementById("icon-pause");
-        var iconPlay = document.getElementById("icon-play");
         var apptText = document.getElementById("appt-text");
         var smsText = document.getElementById("sms-text");
         var smsLine = document.getElementById("sms-line");
@@ -432,50 +404,48 @@
           return row;
         }
 
+        var transcriptKey = "";
         function render() {
           var demo = DEMOS[tab];
           var frame = callFrame(elapsed);
           var active = demo.msgs[frame.messageIndex];
-          transcriptEl.replaceChildren();
-          demo.msgs.slice(0, frame.completedMessages).forEach(function (msg, index) {
-            transcriptEl.appendChild(line(msg.who, stamp(index), msg.text, false));
-          });
-          if (frame.phase === "transcribing" && active) {
-            var count = Math.ceil(active.text.length * frame.typingProgress);
-            transcriptEl.appendChild(line(active.who, stamp(frame.messageIndex), active.text.slice(0, count), true));
+          var typed = frame.phase === "transcribing" && active ? Math.ceil(active.text.length * frame.typingProgress) : 0;
+          var key = tab + "|" + frame.phase + "|" + frame.completedMessages + "|" + typed + "|" + frame.booked + "|" + frame.sms;
+          if (key !== transcriptKey) {
+            transcriptKey = key;
+            transcriptEl.replaceChildren();
+            demo.msgs.slice(0, frame.completedMessages).forEach(function (msg, index) {
+              transcriptEl.appendChild(line(msg.who, stamp(index), msg.text, false));
+            });
+            if (frame.phase === "transcribing" && active) {
+              transcriptEl.appendChild(line(active.who, stamp(frame.messageIndex), active.text.slice(0, typed), true));
+            }
+            if (frame.completedMessages === 0 && frame.phase === "speaking") {
+              var wait = document.createElement("div");
+              wait.className = "transcript-wait";
+              wait.innerHTML = '<svg class="icon listening-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><span>Listening to the caller…</span>';
+              transcriptEl.appendChild(wait);
+            }
+            panel.setAttribute("aria-label", demo.tab + " sample conversation");
+            apptText.textContent = frame.booked ? demo.appt : "Appointment pending";
+            smsText.textContent = frame.sms ? "SMS delivered" : "SMS pending";
+            smsLine.classList.toggle("done", frame.sms);
+            document.querySelectorAll("#sequence span").forEach(function (step) {
+              var name = step.getAttribute("data-step");
+              var on = (name === "speaking" && frame.phase === "speaking") || (name === "transcribing" && frame.phase === "transcribing") || (name === "booked" && frame.booked);
+              step.classList.toggle("active", on);
+            });
           }
-          if (frame.completedMessages === 0 && frame.phase === "speaking") {
-            var wait = document.createElement("div");
-            wait.className = "transcript-wait";
-            wait.innerHTML = '<svg class="icon' + (playing ? " listening-icon" : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg><span>Listening to the caller…</span>';
-            transcriptEl.appendChild(wait);
-          }
-          panel.setAttribute("aria-label", demo.tab + " sample conversation");
-          apptText.textContent = frame.booked ? demo.appt : "Appointment pending";
-          smsText.textContent = frame.sms ? "SMS delivered" : "SMS pending";
-          smsLine.classList.toggle("done", frame.sms);
           var speaking = frame.phase === "speaking";
-          statusEl.textContent = frame.booked ? "Call complete" : !playing ? "Paused" : speaking ? "Speaking…" : "Transcribing…";
-          iconPause.hidden = !playing;
-          iconPlay.hidden = playing;
-          playBtn.setAttribute("aria-label", playing ? "Pause demo" : "Play demo");
-          document.querySelectorAll("#sequence span").forEach(function (step) {
-            var name = step.getAttribute("data-step");
-            var on = (name === "speaking" && speaking) || (name === "transcribing" && frame.phase === "transcribing") || (name === "booked" && frame.booked);
-            step.classList.toggle("active", on);
-          });
           toy.speaking = speaking;
           toy.playing = playing;
           toy.complete = frame.booked;
-          var canvas = document.getElementById("toy");
-          canvas.setAttribute("aria-label", frame.booked ? "Stick figure seated at a table after finishing the sample call" : speaking ? "Stick figure holding a phone to his ear, talking and gesturing while seated at a table" : "Stick figure holding a phone to his ear while the sample call is transcribed");
+          document.getElementById("toy").setAttribute("aria-label", frame.booked ? "Stick figure seated at a table after finishing the sample call" : speaking ? "Stick figure holding a phone to his ear, talking and gesturing while seated at a table" : "Stick figure holding a phone to his ear while the sample call is transcribed");
         }
 
         function select(index) {
           tab = index;
-          elapsed = 0;
-          playing = !reduced;
-          if (reduced) elapsed = CALL_DURATION;
+          transcriptKey = "";
           Array.prototype.forEach.call(tabsEl.children, function (button, i) {
             var on = i === index;
             button.classList.toggle("selected", on);
@@ -484,25 +454,7 @@
           render();
         }
 
-        document.getElementById("play-toggle").addEventListener("click", function () {
-          if (elapsed >= CALL_DURATION) elapsed = 0;
-          playing = !playing;
-          render();
-        });
-        document.getElementById("replay").addEventListener("click", function () {
-          elapsed = reduced ? CALL_DURATION : 0;
-          playing = !reduced;
-          render();
-        });
-
-        setInterval(function () {
-          if (!playing) return;
-          elapsed = Math.min(elapsed + 100, CALL_DURATION);
-          if (elapsed >= CALL_DURATION) playing = false;
-          render();
-        }, 100);
-
-        var toy = { speaking: true, playing: true, complete: false };
+        var toy = { speaking: false, playing: false, complete: false, lift: 0, scrollPush: 0 };
         var canvas = document.getElementById("toy");
         var ctx = canvas.getContext("2d");
         function cssColor(name) {
@@ -565,9 +517,9 @@
           ctx.setLineDash([12, 14]);
           stroke([[62, 324], [458, 324]], ink, 3);
           ctx.setLineDash([]);
-          var talking = toy.speaking && toy.playing;
-          var movement = talking && !reduced ? Math.sin(drawn * 0.09) : 0;
-          var bob = movement * 2.5;
+          var talking = !reduced && (toy.lift > 1 || toy.scrollPush > 1 || (toy.speaking && toy.playing));
+          var movement = talking ? Math.sin(drawn * 0.09) : 0;
+          var bob = movement * 2.5 - Math.min(toy.lift || 0, 22);
           stroke([[150, 140], [154, 250]], ink, 4);
           stroke([[170, 146], [172, 250]], ink, 3);
           stroke([[148, 140], [172, 146]], ink, 3);
@@ -649,26 +601,61 @@
         }
         draw();
         if (reduced) new ResizeObserver(function () { draw(); }).observe(canvas);
-        // The play button under the figure. Scrolling the figure into view,
-        // from above or from below, does the same thing: start the sample over.
-        var figureInView = false;
-        var figure = document.querySelector(".toy-space");
-        if (!reduced && figure && "IntersectionObserver" in window) {
-          new IntersectionObserver(function (entries) {
-            var visible = entries[0] && entries[0].isIntersecting;
-            if (visible && !figureInView) {
-              elapsed = 0;
-              playing = true;
-              render();
-            }
-            if (!visible && figureInView) {
-              playing = false;
-              render();
-            }
-            figureInView = !!visible;
-          }, { threshold: 0.55 }).observe(figure);
+
+        var lift = 0;
+        var pan = 0;
+        var scrollPush = 0;
+        var lastScroll = window.scrollY;
+        var lastPointerY = null;
+        var hero = document.querySelector(".hero-copy");
+        var transcriptSpace = document.querySelector(".transcript-space");
+
+        function demoElapsed() {
+          var rect = document.getElementById("demo").getBoundingClientRect();
+          var start = window.innerHeight * 0.92;
+          var travel = start - window.innerHeight * 0.15 + rect.height * 0.25;
+          return Math.max(0, Math.min(1, (start - rect.top) / travel)) * CALL_DURATION;
         }
-        render();
+
+        function applyMotion() {
+          if (!reduced) {
+            elapsed = demoElapsed();
+            playing = scrollPush > 0.5;
+          }
+          toy.lift = lift;
+          toy.scrollPush = scrollPush;
+          canvas.style.transform = "translate3d(" + pan.toFixed(1) + "px, " + (-lift).toFixed(1) + "px, 0) rotate(" + (-lift * 0.06).toFixed(2) + "deg)";
+          if (hero) hero.style.transform = "translate3d(0, " + (window.scrollY * 0.06).toFixed(1) + "px, 0)";
+          if (transcriptSpace) transcriptSpace.style.transform = "translate3d(0, " + (lift * 0.25).toFixed(1) + "px, 0)";
+          render();
+        }
+
+        window.addEventListener("scroll", function () {
+          var delta = window.scrollY - lastScroll;
+          lastScroll = window.scrollY;
+          if (!reduced && delta > 0) scrollPush = Math.min(24, scrollPush + delta * 0.35);
+        }, { passive: true });
+
+        window.addEventListener("pointermove", function (event) {
+          if (reduced) return;
+          if (lastPointerY !== null) {
+            var upward = lastPointerY - event.clientY;
+            if (upward > 0) lift = Math.min(40, lift + upward * 0.55);
+          }
+          lastPointerY = event.clientY;
+          pan = (event.clientX / window.innerWidth - 0.5) * 14;
+        }, { passive: true });
+
+        function settle() {
+          lift *= 0.9;
+          scrollPush *= 0.88;
+          if (lift < 0.3) lift = 0;
+          if (scrollPush < 0.3) scrollPush = 0;
+          applyMotion();
+          if (!reduced) requestAnimationFrame(settle);
+        }
+        if (reduced) applyMotion();
+        else requestAnimationFrame(settle);
       })();
     </script>
   </body>
