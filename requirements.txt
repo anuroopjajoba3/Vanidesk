@@ -5,3 +5,5 @@ Jinja2==3.1.6
 pydantic-settings==2.16.3
 # Reads the forms that pages send, such as the contact form
 python-multipart==0.0.34
+# Keeps the phone media stream open. Uvicorn needs this for WebSockets.
+websockets==15.0.1

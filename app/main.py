@@ -4,8 +4,8 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +14,15 @@ from app.config import settings
 from app.db.database import create_tables, get_db
 from app.db.models import Appointment, CallLog, DemoRequest
 from app.sample_data import BUSINESS
+from app.services.twilio_handler import (
+    StreamState,
+    apply_stream_event,
+    connect_stream_twiml,
+    form_params,
+    save_connected_call,
+    signature_is_valid,
+    stream_websocket_url,
+)
 
 app = FastAPI(title=settings.app_name)
 
@@ -268,3 +277,34 @@ def dashboard(
             "all_appointments": all_appointments,
         },
     )
+
+
+# ============ The phone line ============
+# Twilio posts here when a call arrives, then opens /media-stream for the audio.
+# Speech recognition is not connected yet, so a finished stream only records
+# that the line connected. The site still says it is not taking real calls.
+
+
+@app.post("/incoming-call")
+async def incoming_call(request: Request):
+    """Answer Twilio with the XML that connects the call to /media-stream."""
+    params = form_params(await request.form())
+    if not signature_is_valid(request, params):
+        raise HTTPException(status_code=403, detail="Twilio signature did not match.")
+    caller = params.get("From", "Unknown caller")
+    xml = connect_stream_twiml(stream_websocket_url(request), caller)
+    return Response(content=xml, media_type="application/xml")
+
+
+@app.websocket("/media-stream")
+async def media_stream(websocket: WebSocket):
+    """Read Twilio's stream events until the call ends, then save one dashboard row."""
+    await websocket.accept()
+    state = StreamState()
+    try:
+        while True:
+            message = await websocket.receive_json()
+            if isinstance(message, dict):
+                apply_stream_event(state, message)
+    except WebSocketDisconnect:
+        save_connected_call(state)
