@@ -365,9 +365,9 @@
         var CALL_DURATION = 18000;
         var tab = 0;
         var elapsed = 0;
-        var playing = true;
+        var playing = false;
         var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduced) { elapsed = CALL_DURATION; playing = false; }
+        if (reduced) elapsed = CALL_DURATION;
 
         var tabsEl = document.getElementById("demo-tabs");
         var transcriptEl = document.getElementById("transcript");
@@ -649,6 +649,25 @@
         }
         draw();
         if (reduced) new ResizeObserver(function () { draw(); }).observe(canvas);
+        // The play button under the figure. Scrolling the figure into view,
+        // from above or from below, does the same thing: start the sample over.
+        var figureInView = false;
+        var figure = document.querySelector(".toy-space");
+        if (!reduced && figure && "IntersectionObserver" in window) {
+          new IntersectionObserver(function (entries) {
+            var visible = entries[0] && entries[0].isIntersecting;
+            if (visible && !figureInView) {
+              elapsed = 0;
+              playing = true;
+              render();
+            }
+            if (!visible && figureInView) {
+              playing = false;
+              render();
+            }
+            figureInView = !!visible;
+          }, { threshold: 0.55 }).observe(figure);
+        }
         render();
       })();
     </script>
